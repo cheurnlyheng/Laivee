@@ -59,20 +59,22 @@ public class HomeSectionService {
                 case PRODUCTS -> {
                     List<SectionProductResponse> products = storefrontProducts(s.getId());
                     if (!products.isEmpty()) {
-                        blocks.add(new HomeSectionResponse(s.getId(), s.getType(), s.getTitle(), null, null, null, null, products, List.of()));
+                        blocks.add(new HomeSectionResponse(s.getId(), s.getType(), s.getTitle(), null,
+                            null, null, null, null, null, null, products, List.of()));
                     }
                 }
                 case HANGING_RAIL -> {
                     List<SectionProductResponse> products = storefrontProducts(s.getId());
                     if (!products.isEmpty()) {
                         blocks.add(new HomeSectionResponse(s.getId(), s.getType(), s.getTitle(), s.getDescription(),
-                            null, null, null, products, List.of()));
+                            null, null, null, null, null, null, products, List.of()));
                     }
                 }
                 case HERO -> blocks.add(new HomeSectionResponse(s.getId(), s.getType(), s.getTitle(), s.getDescription(),
-                    s.getImageUrl(), s.getButtonText(), s.getButtonLink(), List.of(), List.of()));
-                case SPLIT_BANNER -> blocks.add(new HomeSectionResponse(s.getId(), s.getType(), null, null, null, null, null,
-                    List.of(), panels(s)));
+                    s.getImageUrl(), s.getMobileImageUrl(), s.getMobilePositionX(), s.getMobilePositionY(),
+                    s.getButtonText(), s.getButtonLink(), List.of(), List.of()));
+                case SPLIT_BANNER -> blocks.add(new HomeSectionResponse(s.getId(), s.getType(), null, null,
+                    null, null, null, null, null, null, List.of(), panels(s)));
             }
         }
         return blocks;
@@ -187,6 +189,9 @@ public class HomeSectionService {
             case HERO -> {
                 s.setTitle(requireText(r.title(), "Give the hero a header"));
                 s.setImageUrl(requireText(r.imageUrl(), "Choose an image for the hero"));
+                s.setMobileImageUrl(blankToNull(r.mobileImageUrl()));
+                s.setMobilePositionX(r.mobilePositionX());
+                s.setMobilePositionY(r.mobilePositionY());
                 s.setDescription(blankToNull(r.description()));
                 s.setButtonText(blankToNull(r.buttonText()));
                 s.setButtonLink(blankToNull(r.buttonLink()));
@@ -202,9 +207,15 @@ public class HomeSectionService {
                 s.setTitle(left.title().trim());
                 s.setDescription(blankToNull(left.description()));
                 s.setImageUrl(left.imageUrl().trim());
+                s.setMobileImageUrl(blankToNull(left.mobileImageUrl()));
+                s.setMobilePositionX(left.mobilePositionX());
+                s.setMobilePositionY(left.mobilePositionY());
                 s.setRightTitle(right.title().trim());
                 s.setRightDescription(blankToNull(right.description()));
                 s.setRightImageUrl(right.imageUrl().trim());
+                s.setRightMobileImageUrl(blankToNull(right.mobileImageUrl()));
+                s.setRightMobilePositionX(right.mobilePositionX());
+                s.setRightMobilePositionY(right.mobilePositionY());
                 s.setButtonText(null);
                 s.setButtonLink(null);
             }
@@ -215,6 +226,9 @@ public class HomeSectionService {
         s.setRightTitle(null);
         s.setRightDescription(null);
         s.setRightImageUrl(null);
+        s.setRightMobileImageUrl(null);
+        s.setRightMobilePositionX(null);
+        s.setRightMobilePositionY(null);
     }
 
     /** Whether a section type carries a hand-picked product list (home_section_product). */
@@ -247,8 +261,10 @@ public class HomeSectionService {
 
     private List<PanelResponse> panels(HomeSection s) {
         return List.of(
-            new PanelResponse(s.getImageUrl(), s.getTitle(), s.getDescription()),
-            new PanelResponse(s.getRightImageUrl(), s.getRightTitle(), s.getRightDescription()));
+            new PanelResponse(s.getImageUrl(), s.getTitle(), s.getDescription(),
+                s.getMobileImageUrl(), s.getMobilePositionX(), s.getMobilePositionY()),
+            new PanelResponse(s.getRightImageUrl(), s.getRightTitle(), s.getRightDescription(),
+                s.getRightMobileImageUrl(), s.getRightMobilePositionX(), s.getRightMobilePositionY()));
     }
 
     private static String requireText(String value, String message) {
@@ -271,7 +287,8 @@ public class HomeSectionService {
                 .toList();
         List<PanelResponse> panels = s.getType() == HomeSectionType.SPLIT_BANNER ? panels(s) : List.of();
         return new AdminHomeSectionResponse(s.getId(), s.getType(), s.isActive(), s.getSortOrder(), s.getTitle(),
-            s.getDescription(), s.getImageUrl(), s.getButtonText(), s.getButtonLink(), panels, products);
+            s.getDescription(), s.getImageUrl(), s.getMobileImageUrl(), s.getMobilePositionX(), s.getMobilePositionY(),
+            s.getButtonText(), s.getButtonLink(), panels, products);
     }
 
     private AdminSectionProduct toAdminProduct(Product p) {

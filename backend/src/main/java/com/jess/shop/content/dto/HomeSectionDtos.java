@@ -3,6 +3,8 @@ package com.jess.shop.content.dto;
 import com.jess.shop.catalog.entity.ProductStatus;
 import com.jess.shop.content.entity.HomeSectionType;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -30,10 +32,12 @@ public class HomeSectionDtos {
                                          String hangingImageUrl, BigDecimal hangingHookPercent) {}
 
     /** One side of a split banner. */
-    public record PanelResponse(String imageUrl, String title, String description) {}
+    public record PanelResponse(String imageUrl, String title, String description,
+                                String mobileImageUrl, Short mobilePositionX, Short mobilePositionY) {}
 
     /** A homepage block. Only the fields for its `type` are filled; the lists are empty for other types. */
     public record HomeSectionResponse(UUID id, HomeSectionType type, String title, String description, String imageUrl,
+                                      String mobileImageUrl, Short mobilePositionX, Short mobilePositionY,
                                       String buttonText, String buttonLink,
                                       List<SectionProductResponse> products, List<PanelResponse> panels) {}
 
@@ -46,11 +50,15 @@ public class HomeSectionDtos {
 
     public record AdminHomeSectionResponse(UUID id, HomeSectionType type, boolean active, int sortOrder,
                                            String title, String description, String imageUrl,
+                                           String mobileImageUrl, Short mobilePositionX, Short mobilePositionY,
                                            String buttonText, String buttonLink,
                                            List<PanelResponse> panels, List<AdminSectionProduct> products) {}
 
     public record PanelRequest(
         @NotBlank @Size(max = 500) @Pattern(regexp = IMAGE_PATTERN, message = IMAGE_MESSAGE) String imageUrl,
+        @Size(max = 500) @Pattern(regexp = IMAGE_PATTERN, message = IMAGE_MESSAGE) String mobileImageUrl,
+        @Min(0) @Max(100) Short mobilePositionX,
+        @Min(0) @Max(100) Short mobilePositionY,
         @NotBlank @Size(max = 120) String title,
         @Size(max = 300) String description
     ) {}
@@ -66,6 +74,9 @@ public class HomeSectionDtos {
         @Size(max = 120) String title,
         @Size(max = 300) String description,
         @Size(max = 500) @Pattern(regexp = IMAGE_PATTERN, message = IMAGE_MESSAGE) String imageUrl,
+        @Size(max = 500) @Pattern(regexp = IMAGE_PATTERN, message = IMAGE_MESSAGE) String mobileImageUrl,
+        @Min(0) @Max(100) Short mobilePositionX,
+        @Min(0) @Max(100) Short mobilePositionY,
         @Size(max = 40) String buttonText,
         @Size(max = 300) @Pattern(regexp = LINK_PATTERN, message = LINK_MESSAGE) String buttonLink,
         @Valid List<PanelRequest> panels,

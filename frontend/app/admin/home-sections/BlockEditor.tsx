@@ -3,24 +3,84 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError, apiFetch, mediaUrl } from '@/lib/api';
 import { getAdminAuth, isAdminAuthError } from '@/lib/auth';
+import { MOBILE_BANNER_DEFAULT_X, MOBILE_BANNER_DEFAULT_Y, MOBILE_BANNER_SCALE, mobileBannerPosition } from '@/lib/banner-artwork';
 import { ImageField } from '@/components/admin/ImageField';
 import { hintClass, inputClass, labelClass } from '@/components/admin/styles';
-import type { AdminSectionProduct } from '@/lib/types';
+import type { AdminSectionProduct, MobileBannerArtwork } from '@/lib/types';
 import { ProductPicker } from './ProductPicker';
 import { TYPE_LABELS, type Draft, type PanelDraft } from './draft';
 
 const PREVIEW_OVERLAY = 'absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/25';
 
-function HeroPreview({ draft }: { draft: Draft }) {
+function PreviewImage({ artwork, mobile }: { artwork: MobileBannerArtwork & { imageUrl: string }; mobile: boolean }) {
+  const url = (mobile && artwork.mobileImageUrl) || artwork.imageUrl;
+  if (!url) return null;
+
+  const position = mobileBannerPosition(artwork);
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#ebe8e1] border border-[#e5ded2] shadow-xs">
-      {draft.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={mediaUrl(draft.imageUrl)} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
-      )}
-      <div className={PREVIEW_OVERLAY} />
-      <div className="absolute inset-0 flex flex-col justify-end p-5 sm:p-7">
-        <h2 className="text-white/95 font-black text-2xl sm:text-4xl tracking-tight leading-[0.95] whitespace-pre-line font-sans">
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={mediaUrl(url)}
+      alt=""
+      className="absolute inset-0 h-full w-full object-cover object-top"
+      style={mobile ? { objectPosition: position, transformOrigin: position, scale: MOBILE_BANNER_SCALE } : undefined}
+    />
+  );
+}
+
+function MobileArtworkFields({ artwork, name, hint, onChange, onAuthError }: {
+  artwork: MobileBannerArtwork;
+  name: string;
+  hint: string;
+  onChange: (patch: MobileBannerArtwork) => void;
+  onAuthError: () => void;
+}) {
+  const axes = [
+    { key: 'mobilePositionX', label: 'Left to right', value: artwork.mobilePositionX ?? MOBILE_BANNER_DEFAULT_X },
+    { key: 'mobilePositionY', label: 'Top to bottom', value: artwork.mobilePositionY ?? MOBILE_BANNER_DEFAULT_Y }
+  ] as const;
+
+  return (
+    <div className="space-y-4">
+      <ImageField
+        label="Mobile Image (optional)"
+        name={name}
+        value={artwork.mobileImageUrl ?? ''}
+        onChange={(url) => onChange({ mobileImageUrl: url || null })}
+        onAuthError={onAuthError}
+        hint={hint}
+        required={false}
+      />
+      <fieldset className="space-y-2">
+        <legend className={labelClass}>Mobile Crop Position</legend>
+        {axes.map(({ key, label, value }) => (
+          <label key={key} className="flex items-center gap-3 text-xs font-sans text-[#10100F]">
+            <span className="w-24 shrink-0">{label}</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={value}
+              onChange={(e) => onChange({ [key]: e.currentTarget.valueAsNumber })}
+              className="min-w-0 flex-1 accent-[#10100F]"
+            />
+            <span className="w-8 text-right tabular-nums" aria-hidden="true">{value}%</span>
+          </label>
+        ))}
+      </fieldset>
+    </div>
+  );
+}
+
+function HeroPreview({ draft, mobile = false }: { draft: Draft; mobile?: boolean }) {
+  return (
+    <div className={`relative w-full overflow-hidden rounded-2xl bg-[#ebe8e1] border border-[#e5ded2] shadow-xs ${mobile ? 'aspect-[390/664] max-w-52' : 'aspect-[16/10]'}`}>
+      <div className={`absolute inset-x-0 top-0 ${mobile ? 'h-[160%]' : 'h-full'}`}>
+        <PreviewImage artwork={draft} mobile={mobile} />
+        <div className={PREVIEW_OVERLAY} />
+      </div>
+      <div className={`absolute inset-0 flex flex-col justify-end ${mobile ? 'p-3' : 'p-5 sm:p-7'}`}>
+        <h2 className={`text-white/95 font-black tracking-tight leading-[0.95] whitespace-pre-line font-sans ${mobile ? 'text-2xl' : 'text-2xl sm:text-4xl'}`}>
           {draft.title || 'Your Header Title'}
         </h2>
         {draft.description && (
@@ -36,15 +96,12 @@ function HeroPreview({ draft }: { draft: Draft }) {
   );
 }
 
-function SplitPreview({ panels }: { panels: PanelDraft[] }) {
+function SplitPreview({ panels, mobile = false }: { panels: PanelDraft[]; mobile?: boolean }) {
   return (
-    <div className="grid grid-cols-2 rounded-2xl overflow-hidden border border-[#e5ded2] shadow-xs">
+    <div className={`grid rounded-2xl overflow-hidden border border-[#e5ded2] shadow-xs ${mobile ? 'grid-cols-1 max-w-52' : 'grid-cols-2'}`}>
       {panels.map((panel, i) => (
         <div key={i} className="relative aspect-[4/5] overflow-hidden bg-[#ebe8e1]">
-          {panel.imageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={mediaUrl(panel.imageUrl)} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
-          )}
+          <PreviewImage artwork={panel} mobile={mobile} />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/10" />
           <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
             <h2 className="text-white/95 font-black text-base sm:text-xl tracking-tight leading-[0.95] whitespace-pre-line font-sans">
@@ -96,6 +153,9 @@ export function BlockEditor({ initial, options, onSaved, onCancel, onAuthError }
               title: draft.title,
               description: draft.description,
               imageUrl: draft.imageUrl,
+              mobileImageUrl: draft.mobileImageUrl,
+              mobilePositionX: draft.mobilePositionX,
+              mobilePositionY: draft.mobilePositionY,
               buttonText: draft.buttonText,
               buttonLink: draft.buttonLink
             }
@@ -209,6 +269,13 @@ export function BlockEditor({ initial, options, onSaved, onCancel, onAuthError }
               onAuthError={onAuthError}
               hint={imageHint}
             />
+            <MobileArtworkFields
+              artwork={draft}
+              name="hero-mobile-image"
+              onChange={set}
+              onAuthError={onAuthError}
+              hint="Use a tall portrait with room below the subject for the scroll. The banner image is used if you leave this empty."
+            />
             <div>
               <label className={labelClass}>Header Title</label>
               <textarea
@@ -263,9 +330,15 @@ export function BlockEditor({ initial, options, onSaved, onCancel, onAuthError }
               </div>
             </div>
           </div>
-          <div className="xl:sticky xl:top-6 space-y-2">
-            <span className={labelClass}>Live Viewport Preview</span>
-            <HeroPreview draft={draft} />
+          <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)] xl:sticky xl:top-6">
+            <div className="space-y-2 sm:col-start-2 sm:row-start-1">
+              <h3 className={labelClass}>Mobile Preview</h3>
+              <HeroPreview draft={draft} mobile />
+            </div>
+            <div className="space-y-2 sm:col-start-1 sm:row-start-1">
+              <h3 className={labelClass}>Desktop Preview</h3>
+              <HeroPreview draft={draft} />
+            </div>
           </div>
         </div>
       )}
@@ -275,49 +348,62 @@ export function BlockEditor({ initial, options, onSaved, onCancel, onAuthError }
           <p className={`${hintClass} mt-0`}>
             Dual side-by-side promotional panels showcasing complementary categories.
           </p>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {draft.panels.map((panel, i) => {
-              const side = i === 0 ? 'Left' : 'Right';
-              return (
-                <div key={i} className="space-y-4 rounded-2xl border border-[#e5ded2] bg-[#f3f3f1]/40 p-5 sm:p-6">
-                  <h3 className="text-xs font-sans font-bold uppercase tracking-widest text-[#10100F]">{side} Editorial Panel</h3>
-                  <ImageField
-                    label="Panel Image"
-                    name={`panel${i}-imageUrl`}
-                    value={panel.imageUrl}
-                    onChange={(imageUrl) => setPanel(i, { imageUrl })}
-                    onAuthError={onAuthError}
-                  />
-                  <div>
-                    <label className={labelClass}>Header</label>
-                    <input
-                      name={`panel${i}-title`}
-                      value={panel.title}
-                      required
-                      maxLength={120}
-                      onChange={(e) => setPanel(i, { title: e.target.value })}
-                      placeholder={i === 0 ? 'e.g. Heavy Duty Backpacks' : 'e.g. Travel Duffles'}
-                      className={inputClass}
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_11rem]">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {draft.panels.map((panel, i) => {
+                const side = i === 0 ? 'Left' : 'Right';
+                return (
+                  <div key={i} className="space-y-4 rounded-2xl border border-[#e5ded2] bg-[#f3f3f1]/40 p-5 sm:p-6">
+                    <h3 className="text-xs font-sans font-bold uppercase tracking-widest text-[#10100F]">{side} Editorial Panel</h3>
+                    <ImageField
+                      label="Panel Image"
+                      name={`panel${i}-imageUrl`}
+                      value={panel.imageUrl}
+                      onChange={(imageUrl) => setPanel(i, { imageUrl })}
+                      onAuthError={onAuthError}
                     />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Description (optional)</label>
-                    <textarea
-                      name={`panel${i}-description`}
-                      value={panel.description}
-                      rows={2}
-                      maxLength={300}
-                      onChange={(e) => setPanel(i, { description: e.target.value })}
-                      className={inputClass}
+                    <MobileArtworkFields
+                      artwork={panel}
+                      name={`panel${i}-mobile-image`}
+                      onChange={(patch) => setPanel(i, patch)}
+                      onAuthError={onAuthError}
+                      hint="Use a 4:5 portrait photo. The panel image is used if you leave this empty."
                     />
+                    <div>
+                      <label className={labelClass}>Header</label>
+                      <input
+                        name={`panel${i}-title`}
+                        value={panel.title}
+                        required
+                        maxLength={120}
+                        onChange={(e) => setPanel(i, { title: e.target.value })}
+                        placeholder={i === 0 ? 'e.g. Heavy Duty Backpacks' : 'e.g. Travel Duffles'}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Description (optional)</label>
+                      <textarea
+                        name={`panel${i}-description`}
+                        value={panel.description}
+                        rows={2}
+                        maxLength={300}
+                        onChange={(e) => setPanel(i, { description: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-          <div className="space-y-2">
-            <span className={labelClass}>Live Viewport Preview</span>
-            <SplitPreview panels={draft.panels} />
+                );
+              })}
+            </div>
+            <div className="space-y-2 xl:sticky xl:top-6 xl:col-start-2 xl:row-start-1 xl:row-span-2 xl:self-start">
+              <h3 className={labelClass}>Mobile Preview</h3>
+              <SplitPreview panels={draft.panels} mobile />
+            </div>
+            <div className="space-y-2">
+              <h3 className={labelClass}>Desktop Preview</h3>
+              <SplitPreview panels={draft.panels} />
+            </div>
           </div>
         </div>
       )}

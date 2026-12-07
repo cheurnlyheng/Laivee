@@ -25,15 +25,21 @@ export interface SectionProduct {
 
 export type HomeSectionType = 'PRODUCTS' | 'HERO' | 'SPLIT_BANNER' | 'HANGING_RAIL';
 
+export interface MobileBannerArtwork {
+  mobileImageUrl?: string | null;
+  mobilePositionX?: number | null;
+  mobilePositionY?: number | null;
+}
+
 /** One side of a split banner. */
-export interface BannerPanel {
+export interface BannerPanel extends MobileBannerArtwork {
   imageUrl: string;
   title: string;
   description: string | null;
 }
 
 /** A homepage block. Only the fields for its `type` are filled; the lists are empty for other types. */
-export interface HomeSectionResponse {
+export interface HomeSectionResponse extends MobileBannerArtwork {
   id: string;
   type: HomeSectionType;
   title: string | null;
@@ -56,7 +62,7 @@ export interface AdminSectionProduct {
   hangingHookPercent: number | null;
 }
 
-export interface AdminHomeSectionResponse {
+export interface AdminHomeSectionResponse extends MobileBannerArtwork {
   id: string;
   type: HomeSectionType;
   active: boolean;

@@ -48,6 +48,15 @@ public class HomeSection {
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
+    @Column(name = "mobile_image_url", length = 500)
+    private String mobileImageUrl;
+
+    @Column(name = "mobile_position_x")
+    private Short mobilePositionX;
+
+    @Column(name = "mobile_position_y")
+    private Short mobilePositionY;
+
     @Column(name = "button_text", length = 40)
     private String buttonText;
 
@@ -62,6 +71,15 @@ public class HomeSection {
 
     @Column(name = "right_image_url", length = 500)
     private String rightImageUrl;
+
+    @Column(name = "right_mobile_image_url", length = 500)
+    private String rightMobileImageUrl;
+
+    @Column(name = "right_mobile_position_x")
+    private Short rightMobilePositionX;
+
+    @Column(name = "right_mobile_position_y")
+    private Short rightMobilePositionY;
 
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;

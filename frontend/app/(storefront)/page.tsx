@@ -38,6 +38,9 @@ export default async function HomePage() {
                 key={block.id}
                 first={index === 0}
                 imageUrl={block.imageUrl ?? ''}
+                mobileImageUrl={block.mobileImageUrl}
+                mobilePositionX={block.mobilePositionX}
+                mobilePositionY={block.mobilePositionY}
                 title={block.title ?? ''}
                 description={block.description}
                 buttonText={block.buttonText}

@@ -1,13 +1,13 @@
-import type { AdminHomeSectionResponse, HomeSectionType } from '@/lib/types';
+import type { AdminHomeSectionResponse, HomeSectionType, MobileBannerArtwork } from '@/lib/types';
 
-export interface PanelDraft {
+export interface PanelDraft extends MobileBannerArtwork {
   imageUrl: string;
   title: string;
   description: string;
 }
 
 /** The editor's working copy of a block. Only the fields for its `type` are used. */
-export interface Draft {
+export interface Draft extends MobileBannerArtwork {
   id: string | null; // null while creating a new block
   type: HomeSectionType;
   active: boolean;
@@ -45,7 +45,7 @@ export function newDraft(type: HomeSectionType): Draft {
 }
 
 export function draftFromSection(s: AdminHomeSectionResponse): Draft {
-  const panels = s.panels.map((p) => ({ imageUrl: p.imageUrl, title: p.title, description: p.description ?? '' }));
+  const panels = s.panels.map((p) => ({ ...p, description: p.description ?? '' }));
   return {
     id: s.id,
     type: s.type,
@@ -53,6 +53,9 @@ export function draftFromSection(s: AdminHomeSectionResponse): Draft {
     title: s.title,
     description: s.description ?? '',
     imageUrl: s.imageUrl ?? '',
+    mobileImageUrl: s.mobileImageUrl,
+    mobilePositionX: s.mobilePositionX,
+    mobilePositionY: s.mobilePositionY,
     buttonText: s.buttonText ?? '',
     buttonLink: s.buttonLink ?? '',
     panels: panels.length === 2 ? panels : [emptyPanel(), emptyPanel()],
