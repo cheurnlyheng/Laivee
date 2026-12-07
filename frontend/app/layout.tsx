@@ -56,7 +56,7 @@ const jsonLd = {
       '@type': 'Organization',
       name: 'Laivee',
       url: SITE_URL,
-      logo: `${SITE_URL}/icon.svg`
+      logo: `${SITE_URL}/icon.png`
     },
     {
       '@type': 'WebSite',

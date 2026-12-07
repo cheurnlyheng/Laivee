@@ -43,5 +43,5 @@ export const config = {
   // Everything except: the admin console (its own login still has to work so Jess can turn this
   // back off), the maintenance page itself (would otherwise rewrite-loop), Next's internals/static
   // assets, and the files search engines/crawlers fetch directly.
-  matcher: ['/((?!admin|maintenance|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)']
+  matcher: ['/((?!admin|maintenance|_next/static|_next/image|favicon.ico|icon.png|robots.txt|sitemap.xml).*)']
 };
